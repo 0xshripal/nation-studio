@@ -1,6 +1,6 @@
 # Nation Studio · Android APK Downloader
 
-[Open Nation Studio](https://0xshripal.github.io/nation-studio/) · [Download v1.4.0](https://0xshripal.github.io/nation-studio/Nation-Studio-v1.4.0.zip)
+[Open Nation Studio](https://nation-studio.onrender.com/) · [Desktop companion](https://0xshripal.github.io/nation-studio/desktop.html) · [Download v1.4.0](https://0xshripal.github.io/nation-studio/Nation-Studio-v1.4.0.zip)
 
 ## Cloud hosting without a personal computer
 
@@ -12,7 +12,7 @@ The PC instructions below cover the separate desktop build. The v1.4.0 ZIP and G
 
 ## Repository layout
 
-This repository contains the full Express server, the browser interface and its tests. GitHub Pages serves just the `docs/` directory from `main`. The website runs at `/nation-studio/`. The desktop archive keeps the `variant-studio/` folder so existing installations can be upgraded in place.
+This repository contains the full Express server, the browser interface and its tests. GitHub Pages serves just the `docs/` directory from `main`. The Pages root forwards to the Render site. The optional PC interface lives at `/nation-studio/desktop.html`. The desktop archive keeps the `variant-studio/` folder so existing installations can be upgraded in place.
 
 If you cloned the repository, run the setup commands from the repository root, where `package.json` lives. The instructions using `Expand-Archive` refer to the desktop download. Keep credentials, local settings, downloads and installed binaries out of Git.
 
@@ -25,7 +25,7 @@ Search by name, package ID or Play Store link. After two characters the form req
 3. Pick a format and click **Confirm variant**. The final **Download** button appears. Changing your choice cancels the confirmation.
 4. Only **Download** starts the file transfer. Keep this tab open while the host prepares the files. Your browser then saves the finished file. A manual save link remains available for 15 minutes.
 
-## Connect to [Nation Studio](https://0xshripal.github.io/nation-studio/)
+## Connect to the [desktop companion](https://0xshripal.github.io/nation-studio/desktop.html)
 
 Choose one mode on the computer that already has the provider installed and signed in. Keep its terminal open. Stop it with Ctrl+C.
 
@@ -55,7 +55,7 @@ $env:MAX_DOWNLOAD_MIB = '0'
 npm.cmd run pages
 ```
 
-Open [Nation Studio on GitHub Pages](https://0xshripal.github.io/nation-studio/) or [Nation Studio](http://127.0.0.1:3000) and refresh with Ctrl+F5. Version 1.4.0 uses the same dependencies. You can keep your existing installation and valid login. If you have an old `.env` file with `MAX_DOWNLOAD_MIB=256`, change that line to `MAX_DOWNLOAD_MIB=0` for future PowerShell sessions. With no setting, the new default is 0.
+Open [Nation Studio on GitHub Pages](https://0xshripal.github.io/nation-studio/desktop.html) or [Nation Studio](http://127.0.0.1:3000) and refresh with Ctrl+F5. Version 1.4.0 uses the same dependencies. You can keep your existing installation and valid login. If you have an old `.env` file with `MAX_DOWNLOAD_MIB=256`, change that line to `MAX_DOWNLOAD_MIB=0` for future PowerShell sessions. With no setting, the new default is 0.
 
 ### Large downloads
 
