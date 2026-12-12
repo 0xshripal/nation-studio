@@ -20,6 +20,7 @@ import { formats, parseFormat } from './formats.js';
 import { makeJobs } from './jobs.js';
 import { checkProvider, prepare, inspectVariant } from './provider.js';
 
+import { makeCloud } from './cloud.js';
 import { makePreviews } from './previews.js';
 import { makePairing, privateHostname, servePrivately } from './pair.js';
 const pagesOrigin = 'https://0xshripal.github.io';
@@ -30,26 +31,51 @@ export function makeApp({
   readiness = checkProvider,
   pages = false,
   pairing = null,
+  cloud = null,
   inspect = inspectVariant,
 }) {
+  if (cloud && (pages || pairing)) throw new Error('Cloud access cannot use PC pairing.');
   const app = express();
+  if (cloud) app.set('trust proxy', 1);
   const previews = makePreviews(inspect);
   app.disable('x-powered-by');
-  if (!pages && !pairing && process.env.TRUST_LOOPBACK_PROXY === '1') app.set('trust proxy', 'loopback');
-  app.use(
-    helmet({
-      contentSecurityPolicy: {
-        directives: {
-          'script-src': ["'self'"],
-          'style-src': ["'self'"],
-          'font-src': ["'self'"],
-          'img-src': ["'self'", 'https://*.googleusercontent.com', 'https://*.ggpht.com'],
-          'form-action': ["'self'"],
-          'upgrade-insecure-requests': null,
+  if (!cloud && !pages && !pairing && process.env.TRUST_LOOPBACK_PROXY === '1')
+    app.set('trust proxy', 'loopback');
+  // Third-party scripts are isolated from the access-code and admin forms.
+  if (cloud)
+    app.get(
+      '/signin/google',
+      helmet({
+        referrerPolicy: { policy: 'strict-origin' },
+        crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+        contentSecurityPolicy: {
+          directives: {
+            'default-src': ["'self'"],
+            'script-src': ["'self'", 'https://accounts.google.com/gsi/client'],
+            'connect-src': ["'self'", 'https://accounts.google.com/gsi/'],
+            'style-src': ["'self'", 'https://accounts.google.com/gsi/style'],
+            'frame-src': ['https://accounts.google.com/gsi/'],
+            'frame-ancestors': ["'none'"],
+            'form-action': ["'self'"],
+          },
         },
+      }),
+    );
+  const standardHeaders = helmet({
+    contentSecurityPolicy: {
+      directives: {
+        'script-src': ["'self'"],
+        'style-src': ["'self'"],
+        'font-src': ["'self'"],
+        'img-src': ["'self'", 'https://*.googleusercontent.com', 'https://*.ggpht.com'],
+        'form-action': ["'self'"],
+        'upgrade-insecure-requests': null,
       },
-      strictTransportSecurity: process.env.NODE_ENV === 'production' ? undefined : false,
-    }),
+    },
+    strictTransportSecurity: cloud || process.env.NODE_ENV === 'production' ? undefined : false,
+  });
+  app.use((req, res, next) =>
+    res.hasHeader('Content-Security-Policy') ? next() : standardHeaders(req, res, next),
   );
   const limit = (max, windowMs) =>
     rateLimit({
@@ -101,6 +127,7 @@ export function makeApp({
     next();
   });
 
+  if (cloud) cloud.attach(app, limit, readiness);
   if (pairing) {
     app.post('/api/pair', limit(15, 60_000), (req, res) => {
       const session = pairing.exchange(req.body?.code);
@@ -117,7 +144,14 @@ export function makeApp({
   }
   app.get('/healthz', (_req, res) => res.json({ ok: true }));
   app.get('/api/options', (_req, res) =>
-    res.json({ profiles, architectures, systems, densities, formats }),
+    res.json({
+      profiles,
+      architectures,
+      systems,
+      densities,
+      formats,
+      ...(cloud && { cloud: cloud.state(res.locals.member) }),
+    }),
   );
   app.post('/api/lookup', limit(100, 60_000), async (req, res) =>
     res.json(await catalog.lookup(req.body?.query)),
@@ -126,22 +160,40 @@ export function makeApp({
     const input = req.body || {};
     if (!validPackage(input.id)) throw new Problem(400, 'Invalid package ID.');
     const variant = variantFrom(input);
-    await readiness();
-    res.json(await previews.check(input.id, variant, input.refresh === true));
+    await readiness(res.locals.provider);
+    res.json(
+      await previews.check(
+        input.id,
+        variant,
+        input.refresh === true,
+        res.locals.member?.owner,
+        res.locals.provider,
+      ),
+    );
   });
   app.post('/api/jobs', limit(12, 10 * 60_000), async (req, res) => {
     const { id, ...input } = req.body || {};
     if (!validPackage(id)) throw new Problem(400, 'Invalid package ID.');
     const variant = variantFrom(input);
     const format = parseFormat(input.format);
-    const expected = previews.match(id, variant, input, format);
-    await readiness();
+    const expected = previews.match(id, variant, input, format, res.locals.member?.owner);
+    await readiness(res.locals.provider);
     const listing = await catalog.getApp(id);
-    const token = jobs.start({ id, variant, format, expected, app: listing });
+    const token = jobs.start({
+      id,
+      variant,
+      format,
+      expected,
+      app: listing,
+      owner: res.locals.member?.owner,
+      provider: res.locals.provider,
+    });
     res.status(202).json({ token, jobTimeoutMs });
   });
   app.get('/api/jobs/:token', limit(180, 60_000), (req, res) => {
     const job = jobs.get(req.params.token);
+    if (cloud && (!res.locals.member || res.locals.member.owner !== job.owner))
+      throw new Problem(404, 'File not found.');
     if (job.state === 'failed')
       return res.status(job.status).json({ error: job.message, alternatives: job.alternatives });
     if (job.state === 'pending')
@@ -164,6 +216,8 @@ export function makeApp({
   });
   app.get('/files/:token', limit(60, 60_000), (req, res, next) => {
     const job = jobs.get(req.params.token);
+    if (cloud && (!res.locals.member || res.locals.member.owner !== job.owner))
+      throw new Problem(404, 'File not found.');
     if (job.state !== 'ready') throw new Problem(409, 'The file is not ready.');
     job.readers++;
     const { file, filename, ext } = job.artifact;
@@ -185,7 +239,9 @@ export function makeApp({
         : status === 500
           ? 'The server could not complete this request.'
           : 'Invalid request.';
-    res.status(status).json({ error: message, alternatives: err instanceof Problem ? err.alternatives : undefined });
+    res
+      .status(status)
+      .json({ error: message, alternatives: err instanceof Problem ? err.alternatives : undefined });
   });
   return app;
 }
@@ -193,6 +249,13 @@ export function makeApp({
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   process.umask(0o077);
   const remote = process.argv.includes('--pair');
+  const useCloud =
+    process.argv.includes('--cloud') ||
+    process.env.RENDER === 'true' ||
+    Boolean(process.env.RENDER_EXTERNAL_HOSTNAME);
+  const cloud = useCloud ? makeCloud() : null;
+  if (cloud && (remote || process.argv.includes('--pages')))
+    throw new Error('Select a single hosting mode.');
   let pairing = null;
   if (remote) {
     const host = await privateHostname().catch((e) => {
@@ -210,9 +273,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   }
   const jobs = await makeJobs({ directory: remote ? path.join(tempRoot, 'paired') : tempRoot, prepare });
   const pages = process.argv.includes('--pages');
-  const app = makeApp({ jobs, pages, pairing });
+  const app = makeApp({ jobs, pages, pairing, cloud });
   let stopServe;
-  const host = pages || remote ? '127.0.0.1' : process.env.HOST || '127.0.0.1';
+  const host = cloud ? '0.0.0.0' : pages || remote ? '127.0.0.1' : process.env.HOST || '127.0.0.1';
   const port = remote ? 3100 : pages ? 3000 : Number(process.env.PORT || 3000);
   const server = app.listen(port, host, () => {
     if (remote) {

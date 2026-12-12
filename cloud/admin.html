@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Admin · Nation Studio</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/app.css?v=1.4" />
+    <link rel="stylesheet" href="/cloud.css" />
+    <script type="module" src="/admin.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <nav class="wrap top flex items-center justify-between">
+        <a href="/" class="brand inline-flex items-center gap-2"
+          ><span class="mark" aria-hidden="true"></span>Nation Studio</a
+        >
+        <a href="/">← Home</a>
+      </nav>
+    </header>
+    <main class="card auth-box">
+      <h1>Studio admin</h1>
+      <div id="login" hidden>
+        <p>
+          Use the Studio admin key from your server settings. Your download account stays on the server.
+        </p>
+        <form id="key-login">
+          <label for="admin-key">Studio admin key</label>
+          <input
+            id="admin-key"
+            class="cloud-field"
+            type="password"
+            autocomplete="off"
+            minlength="32"
+            maxlength="128"
+            required
+          />
+          <button type="submit" class="primary">Open admin panel</button>
+        </form>
+        <p><a href="/signin/google" class="link" id="admin-google" hidden>Continue with Google</a></p>
+      </div>
+      <div id="panel" hidden>
+        <p>Manage temporary access to this server.</p>
+        <section>
+          <h2>Server status</h2>
+          <dl>
+            <dt>Google sign-in</dt>
+            <dd id="google-state"></dd>
+            <dt>Public catalog</dt>
+            <dd id="public-state"></dd>
+            <dt>Team catalog</dt>
+            <dd id="team-state"></dd>
+            <dt>Active sessions</dt>
+            <dd id="sessions"></dd>
+            <dt>Unused codes</dt>
+            <dd id="count"></dd>
+          </dl>
+          <p>
+            File status checks the installed provider and its credentials file. A live preview verifies
+            access.
+          </p>
+        </section>
+        <section>
+          <h2>Invite someone</h2>
+          <p>Each code works once within 10 minutes. Share it privately with the intended recipient.</p>
+          <div class="cloud-buttons">
+            <button class="secondary" id="public">Public code</button
+            ><button class="secondary" id="team">Team code</button>
+          </div>
+          <div id="issued" hidden>
+            <label for="invite" id="recipient"></label>
+            <input class="cloud-field cloud-code" readonly id="invite" />
+            <button id="copy" class="link">Copy code</button>
+          </div>
+        </section>
+        <section>
+          <div class="cloud-buttons">
+            <button id="revoke" class="secondary">Reset member access</button>
+            <button id="logout" class="link">Sign out</button>
+          </div>
+          <p role="status" id="notice"></p>
+        </section>
+      </div>
+      <p id="error" role="alert" class="cloud-error"></p>
+    </main>
+  </body>
+</html>

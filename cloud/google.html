@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="strict-origin" />
+    <title>Sign in · Nation Studio</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/app.css?v=1.4" />
+    <link rel="stylesheet" href="/cloud.css" />
+    <script type="module" src="/google.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <nav class="wrap top flex items-center justify-between">
+        <a href="/" class="brand inline-flex items-center gap-2"
+          ><span class="mark" aria-hidden="true"></span>Nation Studio</a
+        >
+        <a href="/">← Home</a>
+      </nav>
+    </header>
+    <main class="card auth-box">
+      <h1>Sign in with Google</h1>
+      <p>
+        Verify your identity for a temporary Nation Studio session. Your Studio account determines which
+        apps you can download.
+      </p>
+      <div id="google-btn" aria-live="polite">Loading Google sign-in…</div>
+      <p>
+        Google sign-in only verifies your identity. It gives Studio no access to your Google Play
+        downloads.
+      </p>
+      <p><a href="/#cloud-panel" class="link">Use a Studio code instead</a></p>
+      <p id="error" role="alert" class="cloud-error"></p>
+    </main>
+  </body>
+</html>

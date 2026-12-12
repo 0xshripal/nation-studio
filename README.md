@@ -2,6 +2,14 @@
 
 [Open Nation Studio](https://0xshripal.github.io/nation-studio/) · [Download v1.4.0](https://0xshripal.github.io/nation-studio/Nation-Studio-v1.4.0.zip)
 
+## Cloud hosting without a personal computer
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/0xshripal/nation-studio) · [Cloud setup and access controls](CLOUD.md)
+
+The Render app serves its UI and API together. Use Google sign-in or a one-use Studio access code. Administrators can issue codes and reset member access at `/admin`. Public and team catalogs have separate server-side identities. Downloads stay disabled until the operator configures the corresponding authorized releases. Google sign-in verifies Studio membership only. Keep Google cookies and provider secrets private.
+
+The PC instructions below cover the separate desktop build. The v1.4.0 ZIP and GitHub Pages companion retain their existing desktop behavior.
+
 ## Repository layout
 
 This repository contains the full Express server, the browser interface and its tests. GitHub Pages serves just the `docs/` directory from `main`. The website runs at `/nation-studio/`. The desktop archive keeps the `variant-studio/` folder so existing installations can be upgraded in place.

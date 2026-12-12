@@ -86,6 +86,7 @@ export async function makeJobs({ directory, prepare, lifetime = ttl }) {
       const token = randomBytes(24).toString('hex');
       const job = {
         token,
+        owner: input.owner,
         app: input.app,
         variant: input.variant,
         state: 'pending',

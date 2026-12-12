@@ -63,6 +63,9 @@ async function request(base, path, body, { signal, token = '', timeout = 24000 }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
     const err = new Error(data?.error || 'Update the server to Nation Studio 1.4 and try again.');
+    if (response.status === 401 && options?.cloud?.role) {
+      write('cloud-error', 'Session ended. Refresh to sign in again.');
+    }
     err.status = response.status;
     throw err;
   }
@@ -352,6 +355,22 @@ function selectApp(app) {
         }
       })
       .catch(() => {});
+  offerVariants();
+}
+function offerVariants() {
+  const member = options.cloud;
+  const blocked = member && (!member.role || !member.catalog);
+  hidden('variant-choice', Boolean(blocked));
+  hidden('cloud-gate', !blocked);
+  if (blocked) {
+    write(
+      'cloud-gate',
+      member.role
+        ? 'This catalog has no downloads yet. Use View on Google Play.'
+        : 'Sign in above to compare variants or open the Google Play listing.',
+    );
+    return;
+  }
   compare();
 }
 const preset = (p) => ({ device: p.id, arch: p.arch, sdk: p.sdk, dpi: 'auto' });
@@ -637,6 +656,23 @@ try {
   hidden('connection', !hosted);
   if (hosted) noteConnection('Choose a server');
   options = hosted ? await (await fetch('./options.json?v=1.4')).json() : await api('/api/options');
+  if (options.cloud) {
+    hidden('admin-link', false);
+    const { cloudBar } = await import('./cloud-ui.js');
+    cloudBar(
+      options.cloud,
+      (session) => {
+        options.cloud = session;
+        if (chosen) offerVariants();
+      },
+      () => chosen?.id,
+    );
+    try {
+      const id = sessionStorage.getItem('studio-return-app');
+      sessionStorage.removeItem('studio-return-app');
+      if (options.cloud.role && id && validPackage(id)) query.value = id;
+    } catch {}
+  }
   el('device').replaceChildren(...options.profiles.map((p) => new Option(p.name, p.id)));
   el('arch').replaceChildren(...options.architectures.map((a) => new Option(a, a)));
   el('sdk').replaceChildren(

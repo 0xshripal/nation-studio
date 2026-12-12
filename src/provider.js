@@ -20,7 +20,7 @@ import {
 } from './config.js';
 
 const execute = promisify(execFile);
-export async function checkProvider() {
+export async function checkProvider(provider) {
   try {
     await access(binary, constants.X_OK);
   } catch {
@@ -30,8 +30,9 @@ export async function checkProvider() {
     );
   }
   try {
-    await access(credentials, constants.R_OK);
+    await access(provider?.credentials ?? credentials, constants.R_OK);
   } catch {
+    if (provider) throw new Problem(503, 'The Studio owner has not connected this catalog.');
     throw new Problem(503, 'Google Play sign-in is needed. Run npm run provider:login on the host.');
   }
 }
@@ -40,6 +41,27 @@ async function invoke(command, args, signal) {
   try {
     const { stdout } = await execute(binary, [command, ...args], {
       shell: false,
+      // Avoid passing unrelated environment secrets to the provider process.
+      env: Object.fromEntries(
+        [
+          'PATH',
+          'HOME',
+          'USERPROFILE',
+          'APPDATA',
+          'LOCALAPPDATA',
+          'SystemRoot',
+          'TMP',
+          'TEMP',
+          'TMPDIR',
+          'SSL_CERT_FILE',
+          'SSL_CERT_DIR',
+          'HTTPS_PROXY',
+          'HTTP_PROXY',
+          'NO_PROXY',
+        ]
+          .filter((k) => process.env[k])
+          .map((k) => [k, process.env[k]]),
+      ),
       windowsHide: true,
       signal,
       killSignal: 'SIGKILL',
@@ -224,7 +246,7 @@ async function pack(dir, files, dest, signal, xapk) {
   await Promise.all(files.map((f) => unlink(path.join(dir, f.name))));
 }
 
-function deviceArgs(id, variant, dir, timeout) {
+function deviceArgs(id, variant, dir, timeout, provider) {
   return [
     id,
     '-profile',
@@ -240,9 +262,9 @@ function deviceArgs(id, variant, dir, timeout) {
     '-timeout',
     timeout,
     '-account',
-    account,
+    provider?.account ?? account,
     '-credentials',
-    credentials,
+    provider?.credentials ?? credentials,
     '-session',
     path.join(dir, 'session.json'),
   ];
@@ -259,11 +281,11 @@ function fingerprint(plan, files) {
     .digest('hex');
 }
 
-export async function inspectVariant({ id, variant }, run = invoke) {
+export async function inspectVariant({ id, variant, provider }, run = invoke) {
   await mkdir(tempRoot, { recursive: true, mode: 0o700 });
   const dir = await mkdtemp(path.join(tempRoot, 'job-'));
   try {
-    const args = deviceArgs(id, variant, dir, '50s');
+    const args = deviceArgs(id, variant, dir, '50s', provider);
     const plan = JSON.parse(await run('plan', [...args, '-json'], AbortSignal.timeout(55_000)));
     const files = validatePlan(plan, id, variant);
     const obbs = files.filter((f) => f.role === 'obb').length;
@@ -289,10 +311,10 @@ export async function inspectVariant({ id, variant }, run = invoke) {
 }
 
 export async function prepare(
-  { id, variant, format, app, dir, signal, update, expected },
+  { id, variant, format, app, dir, signal, update, expected, provider },
   run = invoke,
 ) {
-  const shared = deviceArgs(id, variant, dir, timeoutMinutes + 'm');
+  const shared = deviceArgs(id, variant, dir, timeoutMinutes + 'm', provider);
   update('Checking the release for your device…');
   const pin = expected ? ['-vc', String(expected.versionCode)] : [];
   const plan = JSON.parse(await run('plan', [...shared, ...pin, '-json'], signal));

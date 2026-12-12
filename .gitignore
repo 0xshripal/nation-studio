@@ -3,3 +3,8 @@ bin/
 .state/
 .env
 *.log
+.env.*
+!.env.example
+nation-team.json
+nation-public.json
+credentials.json

@@ -8,7 +8,8 @@
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="./favicon.ico?v=1.4" sizes="any" />
     <link rel="stylesheet" href="./app.css?v=1.4" />
-    <script type="module" src="./app.js?v=1.4"></script>
+    <link rel="stylesheet" href="./cloud.css" />
+    <script type="module" src="./app.js?v=1.5"></script>
   </head>
   <body>
     <a class="skip" href="#downloader">Skip to downloader</a>
@@ -37,6 +38,63 @@
       </div>
     </header>
     <main class="wrap content" id="downloader">
+      <section id="cloud-panel" class="card cloud-panel" aria-label="Studio access" hidden>
+        <div class="cloud-bar">
+          <div>
+            <h2 id="cloud-role" class="cloud-heading">Nation Cloud</h2>
+            <p id="cloud-note" class="cloud-note"></p>
+          </div>
+          <div class="cloud-actions" id="sign-in">
+            <a href="/signin/google" id="google-link" class="secondary" hidden>Continue with Google</a>
+            <button
+              id="google-wait"
+              class="secondary"
+              disabled
+              aria-disabled="true"
+              title="The owner needs to set a Google client ID"
+              hidden
+            >
+              Google sign-in unavailable
+            </button>
+            <button
+              id="use-code"
+              class="primary"
+              type="button"
+              aria-controls="studio-code"
+              aria-expanded="false"
+            >
+              Use Studio code
+            </button>
+          </div>
+          <div id="member" class="cloud-actions" hidden>
+            <a href="/admin" id="studio-admin" class="secondary" hidden>Admin panel</a>
+            <button type="button" class="link" id="logout">Sign out</button>
+          </div>
+        </div>
+        <details id="cloud-meta" hidden>
+          <summary>My Studio ID</summary>
+          <code id="account-id"></code>
+        </details>
+        <form id="studio-code" hidden>
+          <label for="access-code">One-time Studio code</label>
+          <div class="cloud-buttons">
+            <input
+              class="cloud-field"
+              type="password"
+              autocomplete="off"
+              id="access-code"
+              maxlength="47"
+              placeholder="NS2-…"
+              required
+            />
+            <button class="primary" id="enter-code" type="submit">Sign in</button>
+          </div>
+          <p class="cloud-note">
+            Get a code from your Studio admin. Keep Google passwords, cookies and tokens private.
+          </p>
+        </form>
+        <p role="alert" id="cloud-error" class="cloud-error"></p>
+      </section>
       <div class="workspace">
         <section class="card form-card" aria-labelledby="form-title">
           <div class="stage">
@@ -74,71 +132,75 @@
               </div>
               <button id="change" class="link" type="button">Change</button>
             </div>
-            <div class="step-top">
-              <div class="stage">
-                <span>2</span>
-                <h2>Compare variants</h2>
+            <p id="cloud-gate" class="cloud-note" hidden></p>
+            <div id="variant-choice">
+              <div class="step-top">
+                <div class="stage">
+                  <span>2</span>
+                  <h2>Compare variants</h2>
+                </div>
+                <button class="link" type="button" id="refresh">Refresh</button>
               </div>
-              <button class="link" type="button" id="refresh">Refresh</button>
+              <p class="help">The latest release offered for each profile. Select one to review it.</p>
+              <div id="variants" role="group" aria-label="Device variants"></div>
+              <button class="link" id="custom" type="button">Customize device settings</button>
+              <fieldset id="filters" hidden>
+                <legend>Device settings</legend>
+                <div class="filter-grid">
+                  <label>Device profile<select id="device"></select></label>
+                  <label>CPU architecture<select id="arch"></select></label>
+                  <label>Android version<select id="sdk"></select></label>
+                  <label>Screen DPI<select id="dpi"></select></label>
+                </div>
+                <p class="help" id="density-note"></p>
+                <button id="recheck" class="secondary" type="button">Check this variant</button>
+              </fieldset>
+              <p class="status" role="status" id="variant-status"></p>
+              <section id="review" hidden>
+                <div class="stage">
+                  <span>3</span>
+                  <h2>Review download</h2>
+                </div>
+                <dl class="facts">
+                  <div>
+                    <dt>Version</dt>
+                    <dd id="version"></dd>
+                  </div>
+                  <div>
+                    <dt>App files</dt>
+                    <dd id="size"></dd>
+                  </div>
+                  <div>
+                    <dt>Format</dt>
+                    <dd id="format"></dd>
+                  </div>
+                </dl>
+                <p id="summary-model"></p>
+                <details>
+                  <summary id="file-count">View files</summary>
+                  <ul id="files"></ul>
+                </details>
+                <div class="output-choice">
+                  <label for="output-format"
+                    >Download format<select id="output-format" aria-describedby="format-hint"></select
+                  ></label>
+                  <p id="format-hint" class="help"></p>
+                  <button id="confirm" type="button" class="primary">Confirm variant</button>
+                </div>
+                <div id="final" hidden>
+                  <p id="confirmed"></p>
+                  <button id="generate" type="button" class="primary"></button>
+                </div>
+                <div id="transfer" hidden>
+                  <progress id="progress" aria-label="Server transfer"></progress
+                  ><span id="amount"></span>
+                </div>
+                <div id="ready" hidden>
+                  <a id="download" class="primary inline-flex items-center" download>Save again</a>
+                  <p id="expires" class="help"></p>
+                </div>
+              </section>
             </div>
-            <p class="help">The latest release offered for each profile. Select one to review it.</p>
-            <div id="variants" role="group" aria-label="Device variants"></div>
-            <button class="link" id="custom" type="button">Customize device settings</button>
-            <fieldset id="filters" hidden>
-              <legend>Device settings</legend>
-              <div class="filter-grid">
-                <label>Device profile<select id="device"></select></label>
-                <label>CPU architecture<select id="arch"></select></label>
-                <label>Android version<select id="sdk"></select></label>
-                <label>Screen DPI<select id="dpi"></select></label>
-              </div>
-              <p class="help" id="density-note"></p>
-              <button id="recheck" class="secondary" type="button">Check this variant</button>
-            </fieldset>
-            <p class="status" role="status" id="variant-status"></p>
-            <section id="review" hidden>
-              <div class="stage">
-                <span>3</span>
-                <h2>Review download</h2>
-              </div>
-              <dl class="facts">
-                <div>
-                  <dt>Version</dt>
-                  <dd id="version"></dd>
-                </div>
-                <div>
-                  <dt>App files</dt>
-                  <dd id="size"></dd>
-                </div>
-                <div>
-                  <dt>Format</dt>
-                  <dd id="format"></dd>
-                </div>
-              </dl>
-              <p id="summary-model"></p>
-              <details>
-                <summary id="file-count">View files</summary>
-                <ul id="files"></ul>
-              </details>
-              <div class="output-choice">
-                <label for="output-format"
-                  >Download format<select id="output-format" aria-describedby="format-hint"></select
-                ></label>
-                <p id="format-hint" class="help"></p>
-                <button id="confirm" type="button" class="primary">Confirm variant</button>
-              </div>
-              <div id="final" hidden>
-                <p id="confirmed"></p>
-                <button id="generate" type="button" class="primary"></button>
-              </div>
-              <div id="transfer" hidden>
-                <progress id="progress" aria-label="Server transfer"></progress><span id="amount"></span>
-              </div>
-              <div id="ready" hidden>
-                <a id="download" class="primary inline-flex items-center" download>Save again</a>
-                <p id="expires" class="help"></p>
-              </div>
-            </section>
           </section>
           <p id="status" class="status" role="status"></p>
           <noscript>Enable JavaScript to search for apps.</noscript>
@@ -234,7 +296,8 @@
     </main>
     <footer>
       <div class="wrap flex flex-wrap items-center justify-between gap-3">
-        <span>Nation Studio</span><a href="#downloader">Back to downloader ↑</a>
+        <span>Nation Studio</span><a id="admin-link" href="/admin" hidden>Admin</a
+        ><a href="#downloader">Back to downloader ↑</a>
       </div>
     </footer>
   </body>

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: nation-studio
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --omit=dev --ignore-scripts && npm run provider:install
+    startCommand: npm run cloud
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: STUDIO_ADMIN_KEY
+        generateValue: true
+      - key: STORE_COUNTRY
+        value: IN
