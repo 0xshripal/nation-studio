@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en" data-pages>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' http://127.0.0.1:3000 https://*.ts.net:8443; form-action 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#172b23" />
+    <title>Nation Studio · Android APK Downloader</title>
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="./favicon.ico?v=1.4" sizes="any" />
+    <link rel="stylesheet" href="./app.css?v=1.4" />
+    <script type="module" src="./app.js?v=1.4"></script>
+  </head>
+  <body>
+    <a class="skip" href="#downloader">Skip to downloader</a>
+    <header class="mast">
+      <nav class="wrap top flex items-center justify-between" aria-label="Main navigation">
+        <a class="brand inline-flex items-center gap-2" href="./">
+          <span class="mark" aria-hidden="true"></span>Nation Studio
+        </a>
+        <div class="navlinks flex items-center gap-6">
+          <a href="#downloader">Downloader</a
+          ><a href="#guide">Guide <span aria-hidden="true">↗</span></a>
+        </div>
+      </nav>
+      <div class="wrap hero">
+        <div class="hero-copy">
+          <h1>Android APK<br /><em>downloader.</em></h1>
+          <p>Search Google Play, compare device variants and choose your download format.</p>
+        </div>
+        <div class="art" aria-hidden="true">
+          <div class="art-grid"></div>
+          <div class="assembly">
+            <i class="layer back"></i><i class="layer middle"></i
+            ><i class="layer front"><b class="chip">APK</b></i>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="wrap content" id="downloader">
+      <div class="workspace">
+        <section class="card form-card" aria-labelledby="form-title">
+          <div class="stage">
+            <span>1</span>
+            <h2 id="form-title">Find your app</h2>
+          </div>
+          <label for="query" class="sr-only">Google Play app</label>
+          <div class="searchbox">
+            <span class="search-icon" aria-hidden="true"></span>
+            <input
+              id="query"
+              type="search"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              maxlength="1200"
+              placeholder="App name, package ID or Play Store link"
+              aria-controls="matches"
+            />
+          </div>
+          <div class="help example-row">
+            <span>Try <button class="example" id="example" type="button">Poshan Tracker</button></span>
+            <a id="store-link" target="_blank" rel="noopener noreferrer" hidden>View on Google Play ↗</a>
+          </div>
+          <p id="search-status" role="status" class="status"></p>
+          <ul id="matches" aria-label="Matching apps" hidden></ul>
+          <section id="selection" hidden>
+            <div class="result-top flex items-center gap-4">
+              <span class="app-fallback" aria-hidden="true">APK</span>
+              <img id="icon" alt="" width="56" height="56" hidden />
+              <div>
+                <h3 id="result-title"></h3>
+                <p id="developer"></p>
+                <code id="result-id"></code>
+              </div>
+              <button id="change" class="link" type="button">Change</button>
+            </div>
+            <div class="step-top">
+              <div class="stage">
+                <span>2</span>
+                <h2>Compare variants</h2>
+              </div>
+              <button class="link" type="button" id="refresh">Refresh</button>
+            </div>
+            <p class="help">The latest release offered for each profile. Select one to review it.</p>
+            <div id="variants" role="group" aria-label="Device variants"></div>
+            <button class="link" id="custom" type="button">Customize device settings</button>
+            <fieldset id="filters" hidden>
+              <legend>Device settings</legend>
+              <div class="filter-grid">
+                <label>Device profile<select id="device"></select></label>
+                <label>CPU architecture<select id="arch"></select></label>
+                <label>Android version<select id="sdk"></select></label>
+                <label>Screen DPI<select id="dpi"></select></label>
+              </div>
+              <p class="help" id="density-note"></p>
+              <button id="recheck" class="secondary" type="button">Check this variant</button>
+            </fieldset>
+            <p class="status" role="status" id="variant-status"></p>
+            <section id="review" hidden>
+              <div class="stage">
+                <span>3</span>
+                <h2>Review download</h2>
+              </div>
+              <dl class="facts">
+                <div>
+                  <dt>Version</dt>
+                  <dd id="version"></dd>
+                </div>
+                <div>
+                  <dt>App files</dt>
+                  <dd id="size"></dd>
+                </div>
+                <div>
+                  <dt>Format</dt>
+                  <dd id="format"></dd>
+                </div>
+              </dl>
+              <p id="summary-model"></p>
+              <details>
+                <summary id="file-count">View files</summary>
+                <ul id="files"></ul>
+              </details>
+              <div class="output-choice">
+                <label for="output-format"
+                  >Download format<select id="output-format" aria-describedby="format-hint"></select
+                ></label>
+                <p id="format-hint" class="help"></p>
+                <button id="confirm" type="button" class="primary">Confirm variant</button>
+              </div>
+              <div id="final" hidden>
+                <p id="confirmed"></p>
+                <button id="generate" type="button" class="primary"></button>
+              </div>
+              <div id="transfer" hidden>
+                <progress id="progress" aria-label="Server transfer"></progress><span id="amount"></span>
+              </div>
+              <div id="ready" hidden>
+                <a id="download" class="primary inline-flex items-center" download>Save again</a>
+                <p id="expires" class="help"></p>
+              </div>
+            </section>
+          </section>
+          <p id="status" class="status" role="status"></p>
+          <noscript>Enable JavaScript to search for apps.</noscript>
+        </section>
+        <aside>
+          <section class="card summary" id="connection" hidden>
+            <div class="connection-line">
+              <span id="connection-state" role="status">Choose a server</span>
+            </div>
+            <div class="connect-buttons">
+              <button type="button" id="connect" class="secondary">This PC</button
+              ><button type="button" id="remote" class="secondary" aria-expanded="false">
+                Other PC
+              </button>
+              <button type="button" id="disconnect" class="link" hidden>Disconnect</button>
+            </div>
+            <div id="pair-box" hidden>
+              <label for="code">One-time Studio code</label>
+              <input
+                id="code"
+                type="password"
+                autocomplete="off"
+                maxlength="320"
+                placeholder="Paste your Studio code"
+              />
+              <button class="primary" type="button" id="pair">Connect</button>
+              <p class="help">Use a code from your own PC. Never enter Google login details here.</p>
+            </div>
+            <p class="help" id="pair-state" role="status"></p>
+            <details id="setup">
+              <summary>Server setup</summary>
+              <p>
+                <a href="./Nation-Studio-v1.4.0.zip" download>Download Nation Studio</a> and extract it.
+                For an upgrade, merge into your existing folder. For a fresh install, follow the included
+                README.
+              </p>
+              <p>
+                <strong>This PC</strong> · Run <code>npm.cmd run pages</code> and click This PC. You can
+                also open
+                <a href="http://127.0.0.1:3000/" target="_blank" rel="noopener noreferrer"
+                  >the local site</a
+                >.
+              </p>
+              <p>
+                <strong>Other PC</strong> · Connect both devices to your private Tailscale network. On
+                the host, run <code>npm.cmd run pair</code> and enable Tailscale Serve if prompted. Keep
+                the terminal open and enter the printed Studio code here.
+              </p>
+            </details>
+          </section>
+          <section class="card summary tips">
+            <div class="preview-head">
+              <span class="phone" aria-hidden="true"></span>
+              <h2>Download steps</h2>
+            </div>
+            <ol>
+              <li>Pick an app from the suggestions.</li>
+              <li>Check the version, size and device settings.</li>
+              <li>Confirm a format, then press Download.</li>
+            </ol>
+            <p>Search and preview leave the app files on Google Play.</p>
+          </section>
+        </aside>
+      </div>
+      <section id="guide" aria-labelledby="guide-title">
+        <h2 id="guide-title">Download guide</h2>
+        <details>
+          <summary>Which releases are shown?</summary>
+          <p>
+            Nation Studio checks the latest version that Play offers to this account for each device
+            configuration. Several devices may share a version. The New badge means a higher version code
+            than the previous check in this browser tab. A custom check lets you change Android, CPU or
+            DPI before downloading.
+          </p>
+        </details>
+        <details>
+          <summary>Which format should I choose?</summary>
+          <p>
+            Auto preserves the full delivery. APK is for a single installer. APKS keeps the original APKs
+            together. XAPK includes an installation manifest and any expansion data. ZIP is for manual
+            extraction. Unsupported choices are disabled.
+          </p>
+        </details>
+        <details>
+          <summary>When does the download start?</summary>
+          <p>
+            Confirming locks in your choice. The Download button starts preparation on your server. Your
+            browser then saves the complete file. A temporary link remains available if the browser needs
+            another click.
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap flex flex-wrap items-center justify-between gap-3">
+        <span>Nation Studio</span><a href="#downloader">Back to downloader ↑</a>
+      </div>
+    </footer>
+  </body>
+</html>

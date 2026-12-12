@@ -1,0 +1,8 @@
+# Replace the domain, username and hash before installation.
+apk.example.com {
+    basic_auth {
+        operator REPLACE_WITH_CADDY_HASH
+    }
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:3000
+}
