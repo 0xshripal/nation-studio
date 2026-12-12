@@ -285,7 +285,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     console.log('Nation Studio listening at http://' + host + ':' + port);
     if (pages)
       console.log(
-        'Open ' + pagesOrigin + '/nation-studio/desktop.html on this computer. Press Ctrl+C to disconnect.',
+        'Open ' +
+          pagesOrigin +
+          '/nation-studio/desktop.html on this computer. Press Ctrl+C to disconnect.',
       );
   });
   server.once('error', async (err) => {
@@ -298,6 +300,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     await jobs.close();
   });
   server.once('close', () => {
+    cloud?.close();
     stopServe?.();
     jobs.close().catch(() => {
       process.exitCode = 1;

@@ -189,3 +189,15 @@
     max-width: none;
   }
 }
+
+.auth-box.notice {
+  width: min(calc(100% - 32px), 730px);
+}
+.auth-box.notice p {
+  font-size: 16px;
+  margin: 12px 0;
+  line-height: 1.6;
+}
+.auth-box.notice .link {
+  text-underline-offset: 3px;
+}

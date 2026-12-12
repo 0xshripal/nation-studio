@@ -68,6 +68,9 @@ export function makeCloud(env = process.env, { verify = verifyGoogle, now = Date
       for (const [key, row] of map) if (row.expires <= now()) map.delete(key);
     }
   }
+  // Reclaim expired sessions even when the service has no API traffic.
+  const cleanup = setInterval(sweep, 60_000);
+  cleanup.unref();
   function available(map, max) {
     if (map.size >= max) throw new Problem(503, 'Studio is busy. Please try again later.');
   }
@@ -232,5 +235,5 @@ export function makeCloud(env = process.env, { verify = verifyGoogle, now = Date
       next();
     });
   }
-  return { attach, state };
+  return { attach, state, close: () => clearInterval(cleanup) };
 }

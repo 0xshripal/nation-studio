@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Privacy · Nation Studio</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/app.css?v=1.4" />
+    <link rel="stylesheet" href="/cloud.css" />
+  </head>
+  <body>
+    <header class="mast">
+      <nav class="wrap top flex items-center justify-between">
+        <a href="/" class="brand inline-flex items-center gap-2"
+          ><span class="mark" aria-hidden="true"></span>Nation Studio</a
+        >
+        <a href="/">← Home</a>
+      </nav>
+    </header>
+    <main class="card auth-box notice">
+      <h1>Privacy in Nation Studio</h1>
+      <p>Updated 12 December 2026 · This page describes the cloud app on Render.</p>
+      <section>
+        <h2>Google sign-in</h2>
+        <p>
+          Google handles your account selection and sign-in. When you continue, Google sends a signed ID
+          token that can include your account ID, email, name and profile picture. Our server checks the
+          token, verifies that Google confirmed your email and uses your account ID to determine your
+          access level.
+        </p>
+        <p>
+          Studio discards the ID token after verification. The session keeps your Google account ID,
+          role, sign-in method, expiry time and random identifiers in server memory. Studio does not use
+          Google profile data for advertising or send the ID token to the APK provider. Signing in grants
+          no access to your Google Play library.
+        </p>
+      </section>
+      <section>
+        <h2>Cookies and access codes</h2>
+        <p>
+          A secure cookie identifies your session. Public and team sessions last up to two hours and
+          admin sessions last up to an hour. A second cookie protects Google sign-in for up to five
+          minutes. One-time Studio codes expire after ten minutes. The server keeps only a hash of each
+          unused code.
+        </p>
+        <p>
+          Sign out to end your session. If an administrator assigned you a persistent team or admin role,
+          the server keeps your account ID in its access list until the operator removes it.
+        </p>
+      </section>
+      <section>
+        <h2>Search and downloads</h2>
+        <p>
+          Studio sends your search text or app ID to Google Play and caches results for reuse for five
+          minutes. App icons load from Google. For available downloads, the server sends the app ID and
+          selected device settings to the provider. File links expire after 15 minutes or when the
+          session ends, whichever comes first. The server periodically removes expired files.
+        </p>
+        <p>
+          Your browser may keep app IDs and version information for the tab and your preferred format
+          across visits. Clear this site's browser data to remove these preferences. Render hosts the
+          service and processes network requests. Studio uses your IP address to limit requests.
+        </p>
+      </section>
+      <section>
+        <h2>Your controls</h2>
+        <p>
+          For access changes or deletion requests, contact the Studio operator using the support address
+          on the Google consent screen or the person who issued your code. Keep passwords, codes and
+          tokens private.
+        </p>
+        <p>
+          <a class="link" href="https://myaccount.google.com/connections" rel="noreferrer"
+            >Manage Google connections ↗</a
+          >
+          ·
+          <a class="link" href="https://policies.google.com/privacy" rel="noreferrer"
+            >Google privacy ↗</a
+          >
+          · <a class="link" href="https://render.com/privacy" rel="noreferrer">Render privacy ↗</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

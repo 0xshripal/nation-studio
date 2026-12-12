@@ -57,6 +57,7 @@ async function fixture(
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(async () => {
     await new Promise((resolve) => server.close(resolve));
+    cloud.close();
     await jobs.close();
     await rm(directory, { recursive: true, force: true });
   });
@@ -234,4 +235,16 @@ test('empty catalogs keep the provider offline', async (t) => {
   assert.equal((await call('/api/preview', input, user)).status, 403);
   assert.equal((await call('/api/jobs', input, user)).status, 403);
   assert.equal(seen.length, 0);
+});
+
+test('the privacy notice is available to guests before either sign-in step', async (t) => {
+  const { call } = await fixture(t);
+  for (const path of ['/', '/signin/google']) {
+    const page = await call(path);
+    assert.match(page.data, /href="[./]+privacy[.]html"/);
+  }
+  const notice = await call('/privacy.html');
+  assert.equal(notice.status, 200);
+  assert.match(notice.data, /discards the ID token/);
+  assert.doesNotMatch(notice.data, /<script/i);
 });
