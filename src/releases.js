@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import axios from 'axios';
 import { load } from 'cheerio';
 import { Problem, validPackage } from './config.js';
@@ -77,7 +79,76 @@ export function fdroidReleases(id, html) {
   return { source: 'F-Droid', page: fdroid + '/en/packages/' + id + '/', builds: builds.slice(0, 24) };
 }
 
-async function discover(id) {
+// The compact catalog keeps public previews fast on a sleeping free service.
+// Loaded lazily. A manual refresh can still query the current package page.
+let catalog;
+export function indexedRelease(id) {
+  if (!validPackage(id)) throw new Problem(400, 'Invalid package ID.');
+  if (!catalog) {
+    const gz = readFileSync(new URL('../data/fdroid.json.gz', import.meta.url));
+    catalog = JSON.parse(gunzipSync(gz, { maxOutputLength: 8 * 1024 * 1024 }));
+  }
+  const rows = catalog.packages[id];
+  if (!rows?.length) return { builds: [] };
+  const versions = [
+    null,
+    1,
+    1.1,
+    1.5,
+    1.6,
+    2,
+    2,
+    2.1,
+    2.2,
+    2.3,
+    2.3,
+    3,
+    3.1,
+    3.2,
+    4,
+    4,
+    4.1,
+    4.2,
+    4.3,
+    4.4,
+    4.4,
+    5,
+    5.1,
+    6,
+    7,
+    7.1,
+    8,
+    8.1,
+    9,
+    10,
+    11,
+    12,
+    '12L',
+    13,
+    14,
+    15,
+  ];
+  return {
+    source: 'F-Droid',
+    page: fdroid + '/en/packages/' + id + '/',
+    snapshot: new Date(catalog.timestamp).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }),
+    builds: rows.map(([versionCode, version, size, minSdk, abis]) => ({
+      version,
+      versionCode,
+      size,
+      minSdk,
+      minAndroid: versions[minSdk],
+      abis,
+      url: fdroid + '/repo/' + id + '_' + versionCode + '.apk',
+    })),
+  };
+}
+async function discover(id, refresh) {
   if (id === india) {
     try {
       const head = await axios.head(garenaFile, {
@@ -92,14 +163,18 @@ async function discover(id) {
       return garenaRelease(null);
     }
   }
+  const saved = indexedRelease(id);
+  if (!refresh) return saved;
   try {
     const page = await axios.get(fdroid + '/en/packages/' + id + '/', {
       ...options,
       responseType: 'text',
     });
-    return fdroidReleases(id, page.data);
+    const found = fdroidReleases(id, page.data);
+    return found.builds.length ? found : saved;
   } catch (e) {
-    return { builds: [], unavailable: e.response?.status !== 404 };
+    if (e.response?.status === 404) return { builds: [] };
+    return saved.builds.length ? saved : { builds: [], unavailable: true };
   }
 }
 
@@ -113,7 +188,7 @@ export function makeReleaseLookup(fetchRelease = discover) {
     if (active.has(id)) return active.get(id);
     if (active.size >= 8) throw new Problem(503, 'Release checks are busy. Retry in a moment.');
     const pending = Promise.resolve()
-      .then(() => fetchRelease(id))
+      .then(() => fetchRelease(id, refresh))
       .then((data) => {
         if (cache.size >= 180) cache.delete(cache.keys().next().value);
         cache.set(id, {

@@ -3,7 +3,9 @@
 export function matchingBuilds(builds, variant, androidVersions) {
   const android = parseFloat(androidVersions[variant.sdk]);
   return builds.filter(
-    (b) => b.minAndroid <= android && (!b.abis.length || b.abis.includes(variant.arch)),
+    (b) =>
+      (b.minSdk ? b.minSdk <= variant.sdk : b.minAndroid <= android) &&
+      (!b.abis.length || b.abis.includes(variant.arch)),
   );
 }
 

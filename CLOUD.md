@@ -25,6 +25,10 @@ The regional [Garena support page](https://support-freefireind.garena.com/ind/ar
 
 Other packages can match [F-Droid releases](https://f-droid.org/). Studio accepts only HTTPS F-Droid APK links for the exact package and version code, checks Android and CPU requirements, and excludes beta entries. These can use different signing keys from Play. Neither source requires or receives a user's Google session. APKs are fetched by the browser after confirmation and a separate click. File conversion is available only for supported private deliveries.
 
+### Updating public metadata
+
+The compact catalog in `data/fdroid.json.gz` contains release codes, versions, sizes, minimum Android SDKs and CPU names drawn from [F-Droid's index](https://f-droid.org/repo/entry.json). It contains no APKs. Refresh it with `node scripts/refresh-index.js` on a development computer, run the tests and deploy the updated file. The script checks the full index against the size and SHA-256 provided by F-Droid and discards beta channels and packages marked with known vulnerabilities. The UI shows the snapshot date. The Refresh button checks F-Droid for newer versions of the selected package. An F-Droid catalog entry does not imply that Google Play has the same package.
+
 ## Enable authorized private Play releases
 
 Only enable apps for which you have permission to distribute files and use the download service. Check the provider terms before deployment. The bundled provider is unofficial. It uses a private Play interface and may put the provider account at risk. Leave the catalogs empty if you cannot authorize a release. A store listing remains accessible without a provider.

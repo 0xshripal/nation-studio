@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { garenaRelease, fdroidReleases, makeReleaseLookup } from '../src/releases.js';
+import { indexedRelease } from '../src/releases.js';
 import { asPlan, matchingBuilds, safeApk } from '../public/published.js';
 import { systems } from '../src/config.js';
 
@@ -89,4 +90,20 @@ test('release lookup coalesces requests and only accepts package names', async (
   assert.equal(calls, 1);
   await lookup(vlc, true);
   assert.equal(calls, 2);
+});
+
+test('the offline index supplies distinct APK URLs for VLC even if the website times out', async () => {
+  const release = await makeReleaseLookup()(vlc);
+  assert.equal(release.source, 'F-Droid');
+  assert.ok(release.snapshot);
+  const links = new Set();
+  for (const arch of ['arm64-v8a', 'armeabi-v7a', 'x86_64']) {
+    const [build] = matchingBuilds(release.builds, { sdk: 35, arch }, systems);
+    assert.ok(build.size > 0);
+    assert.ok(safeApk(build, vlc));
+    links.add(build.url);
+  }
+  assert.equal(links.size, 3);
+  assert.deepEqual(indexedRelease('com.example.not.a.real.app').builds, []);
+  assert.throws(() => indexedRelease('invalid-url/'), { status: 400 });
 });
