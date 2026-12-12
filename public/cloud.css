@@ -201,3 +201,64 @@
 .auth-box.notice .link {
   text-underline-offset: 3px;
 }
+
+#release-source {
+  margin: 12px 0 22px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #eff7e9;
+  border: 1px solid #d5e7ca;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  align-items: baseline;
+  font-size: 14px;
+}
+#source-name {
+  margin-right: auto;
+  color: #265941;
+}
+#source-page {
+  font-size: 14px;
+  font-weight: 700;
+  color: #235439;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#cloud-gate {
+  margin: 0;
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.55;
+}
+#release-row {
+  display: block;
+  margin-top: 14px;
+}
+#public-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  text-align: center;
+}
+#public-download:focus-visible {
+  outline: 3px solid #80c867;
+  outline-offset: 3px;
+}
+#public-version {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+#release-source[hidden],
+#public-download[hidden],
+#release-row[hidden] {
+  display: none;
+}
+@media (max-width: 640px) {
+  #public-download {
+    width: 100%;
+  }
+}

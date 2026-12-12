@@ -32,7 +32,10 @@ async function fixture(
 ) {
   let clock = Date.now();
   const directory = await mkdtemp(path.join(os.tmpdir(), 'cloud-test-'));
-  const cloud = makeCloud({ ...config, ...settings }, { now: () => clock, verify });
+  const cloud = makeCloud(
+    { ...config, ...settings },
+    { now: () => clock, verify, releases: async (id) => ({ source: 'published', id, builds: [] }) },
+  );
   const seen = [];
   const jobs = await makeJobs({
     directory,
@@ -247,4 +250,29 @@ test('the privacy notice is available to guests before either sign-in step', asy
   assert.equal(notice.status, 200);
   assert.match(notice.data, /discards the ID token/);
   assert.doesNotMatch(notice.data, /<script/i);
+});
+
+test('the public release lookup works without any private catalog or provider', async (t) => {
+  const { call, admin, seen } = await fixture(t, { TEAM_PACKAGES: '', PUBLIC_PACKAGES: '' });
+  const boss = await admin();
+  for (const who of ['', boss]) {
+    const result = await call('/api/releases', { id }, who);
+    assert.equal(result.status, 200);
+    assert.equal(result.data.play, false);
+    assert.equal(result.data.source, 'published');
+    assert.equal(result.data.id, id);
+  }
+  assert.deepEqual(seen, []);
+  assert.equal((await call('/api/releases', { id: '../invalid' }, boss)).status, 400);
+  assert.equal((await call('/api/preview', input, boss)).status, 403);
+});
+test('a release is offered privately only to an authorized session for the exact package', async (t) => {
+  const { call, admin, login } = await fixture(t);
+  const boss = await admin(),
+    person = await login(boss, 'public');
+  const check = async (id, cookie) => (await call('/api/releases', { id, role: 'admin' }, cookie)).data;
+  assert.equal((await check('org.example.team', person)).play, false);
+  assert.equal((await check('org.example.team', boss)).play, true);
+  assert.equal((await check(id, person)).play, true);
+  assert.equal((await check(id, '')).play, false);
 });

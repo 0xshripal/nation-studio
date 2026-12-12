@@ -1,3 +1,4 @@
+import { matchingBuilds, safeApk, asPlan } from './published.js';
 const el = (id) => document.getElementById(id);
 const hidden = (id, flag = true) => {
   el(id).hidden = flag;
@@ -163,6 +164,8 @@ function unconfirm() {
   clearTimeout(expiry);
   for (const id of ['final', 'ready', 'transfer']) hidden(id);
   el('download').removeAttribute('href');
+  hidden('public-download');
+  el('public-download').removeAttribute('href');
   hidden('confirm', false);
   write('status');
 }
@@ -181,6 +184,7 @@ function resetSelection() {
   clearTimeout(lookupTimer);
   controller?.abort();
   chosen = null;
+  publicRelease = null;
   clearReview();
   hidden('selection');
   hidden('matches');
@@ -357,22 +361,163 @@ function selectApp(app) {
       .catch(() => {});
   offerVariants();
 }
-function offerVariants() {
-  const member = options.cloud;
-  const blocked = member && (!member.role || !member.catalog);
-  hidden('variant-choice', Boolean(blocked));
-  hidden('cloud-gate', !blocked);
-  if (blocked) {
-    write(
-      'cloud-gate',
-      member.role
-        ? 'This catalog has no downloads yet. Use View on Google Play.'
-        : 'Sign in above to compare variants or open the Google Play listing.',
-    );
+let publicRelease = null;
+const releasePicker = el('public-version');
+const fileSize = (file) => file.sizeLabel || size(file.size);
+function setSource(title, note, href, label) {
+  hidden('release-source', false);
+  write('source-name', title);
+  write('cloud-gate', note);
+  const a = el('source-page');
+  a.hidden = !href;
+  a.removeAttribute('href');
+  if (href) {
+    a.href = href;
+    a.textContent = label;
+  }
+}
+
+// Resolve public sources per app. A profile is a filter, not a separate APK.
+async function offerVariants(refresh = false) {
+  if (!chosen || locked) return;
+  const id = chosen.id,
+    seq = ++variantSeq;
+  publicRelease = null;
+  clearReview();
+  el('variants').replaceChildren();
+  hidden('filters');
+  hidden('release-row');
+  hidden('release-source');
+  hidden('variant-choice', false);
+  hidden('custom', false);
+  hidden('recheck', false);
+  el('refresh').disabled = true;
+  el('custom').disabled = true;
+  write('variant-help', 'Checking available releases…');
+  if (options.cloud) {
+    let data;
+    try {
+      data = await api('/api/releases', { id, refresh });
+    } catch (err) {
+      data = { builds: [], unavailable: true };
+    }
+    if (seq !== variantSeq || chosen?.id !== id) return;
+    if (!data.play) {
+      const builds = (data.builds || []).filter((b) => safeApk(b, id));
+      publicRelease = { ...data, builds };
+      el('refresh').disabled = false;
+      hidden('custom');
+      hidden('recheck');
+      hidden('filters', false);
+      setControls(preset(options.profiles[0]));
+      if (!builds.length) {
+        const message = data.changed
+          ? 'Garena has replaced this release. Check the current APK on the publisher’s page.'
+          : data.unavailable
+            ? 'The release source could not be reached. Refresh to retry or open Google Play.'
+            : 'No standalone APK was found for this package. Google Play checks availability for your registered device.';
+        setSource(
+          data.changed ? 'New publisher release' : 'Google Play listing',
+          message,
+          data.source === 'Garena' ? data.page : el('store-link').href,
+          data.source === 'Garena' ? 'Visit Garena ↗' : 'Open Google Play ↗',
+        );
+        write('variant-help', 'Device settings are available. No matching APK has been verified.');
+      } else {
+        const garena = data.source === 'Garena';
+        const text = garena
+          ? 'One APK includes both ARM versions and supports all screen densities. Garena may require an Indian connection.'
+          : 'These are F-Droid builds. Signing keys can differ from Google Play. The version list follows the selected CPU and Android release.';
+        setSource(
+          data.source + ' · Standalone APK',
+          text + (data.snapshot ? ' Last checked ' + data.snapshot + '.' : ''),
+          data.page,
+          'Source ↗',
+        );
+        write(
+          'variant-help',
+          'Select a profile or change the settings below. Only compatible APKs are listed.',
+        );
+      }
+      publicSettings();
+      return;
+    }
+    setSource('Google Play · Studio provider', 'Select a device to review its release.');
+  }
+  write('variant-help', 'The latest release offered for each profile. Select one to review it.');
+  el('custom').disabled = false;
+  await compare(refresh);
+}
+function publicSettings(keepVersion = false) {
+  clearReview();
+  const v = current();
+  const { builds, source } = publicRelease;
+  const matches = matchingBuilds(builds, v, options.systems);
+  const buttons = el('variants');
+  buttons.replaceChildren();
+  if (builds.length)
+    for (const p of options.profiles) {
+      const b = element('button', '');
+      b.type = 'button';
+      b.className = 'variant';
+      const presetBuilds = matchingBuilds(builds, preset(p), options.systems);
+      const data = presetBuilds[0];
+      b.setAttribute(
+        'aria-pressed',
+        String(v.device === p.id && v.arch === p.arch && v.sdk === p.sdk && v.dpi === 'auto'),
+      );
+      const top = element('span', '');
+      top.className = 'variant-head';
+      const stat = element('span', data ? data.version + ' · ' + fileSize(data) : 'No matching APK');
+      stat.className = 'stat';
+      top.append(element('b', p.name), stat);
+      b.append(top, element('small', details(preset(p))));
+      b.disabled = !data;
+      if (data)
+        b.onclick = () => {
+          setControls(preset(p));
+          publicSettings();
+        };
+      buttons.append(b);
+    }
+  write(
+    'density-note',
+    builds.length
+      ? 'DPI does not change these standalone files.'
+      : 'Changing settings does not add an unpublished build.',
+  );
+  hidden('release-row', !matches.length);
+  const prev = releasePicker.value;
+  releasePicker.replaceChildren(
+    ...matches.map(
+      (build) =>
+        new Option(
+          build.version +
+            ' · ' +
+            (build.abis.join(' / ') || 'CPU unspecified') +
+            ' · ' +
+            fileSize(build),
+          build.versionCode,
+        ),
+    ),
+  );
+  if (keepVersion && matches.some((b) => String(b.versionCode) === prev)) releasePicker.value = prev;
+  const match = matches.find((b) => String(b.versionCode) === releasePicker.value);
+  if (!match) {
+    if (builds.length)
+      message(
+        'variant-status',
+        'No APK matches this architecture and Android version. Choose a listed profile.',
+        true,
+      );
     return;
   }
-  compare();
+  showPlan(v, asPlan(match, source), buttons.querySelector('[aria-pressed=true]'));
 }
+releasePicker.onchange = () => {
+  if (publicRelease) publicSettings(true);
+};
+
 const preset = (p) => ({ device: p.id, arch: p.arch, sdk: p.sdk, dpi: 'auto' });
 const deviceName = (v) => options.profiles.find((p) => p.id === v.device).name;
 const details = (v) =>
@@ -463,7 +608,7 @@ async function compare(refresh = false) {
   );
   if (seq === variantSeq) el('refresh').disabled = locked;
 }
-el('refresh').onclick = () => compare(true);
+el('refresh').onclick = () => offerVariants(true);
 el('custom').onclick = () => {
   if (locked) return;
   hidden('filters', false);
@@ -473,6 +618,10 @@ el('custom').onclick = () => {
 for (const select of controls)
   select.onchange = () => {
     if (select.id === 'device') setControls(preset(options.profiles.find((p) => p.id === select.value)));
+    if (publicRelease) {
+      publicSettings();
+      return;
+    }
     clearReview();
     message('variant-status', 'Settings changed. Check this variant to see the updated files.');
   };
@@ -502,13 +651,23 @@ function showPlan(v, plan, button) {
   review = { v, plan };
   hidden('review', false);
   write('version', plan.version + ' (' + plan.versionCode + ')');
-  write('size', size(plan.size));
-  write('summary-model', deviceName(v) + ' · ' + details(v));
+  write('size', fileSize(plan));
+  write(
+    'summary-model',
+    plan.direct
+      ? plan.source +
+          ' · ' +
+          (plan.abis.join(' / ') || 'CPU unspecified') +
+          ' · Android ' +
+          plan.minAndroid +
+          '+'
+      : deviceName(v) + ' · ' + details(v),
+  );
   write('file-count', plan.parts + (plan.parts === 1 ? ' file' : ' files') + ' in this release');
   el('files').replaceChildren(
     ...plan.files.map((f) => {
       const li = element('li', '');
-      li.append(element('span', f.name), element('span', size(f.size)));
+      li.append(element('span', f.name), element('span', fileSize(f)));
       return li;
     }),
   );
@@ -528,13 +687,18 @@ function showPlan(v, plan, button) {
     if (plan.formats.includes(saved)) output.value = saved;
   } catch {}
   updateFormat();
-  el('review').scrollIntoView({ block: 'nearest' });
+  if (!plan.direct) el('review').scrollIntoView({ block: 'nearest' });
 }
 const selectedExt = () => (output.value === 'auto' ? review.plan.auto : output.value);
 function updateFormat() {
   unconfirm();
   write('format', selectedExt().toUpperCase());
-  write('format-hint', options.formats.find((f) => f.id === selectedExt()).hint);
+  write(
+    'format-hint',
+    review.plan.direct
+      ? 'Original APK from ' + review.plan.source + '. Other formats are unavailable for this release.'
+      : options.formats.find((f) => f.id === selectedExt()).hint,
+  );
 }
 output.onchange = () => {
   try {
@@ -559,12 +723,25 @@ el('confirm').onclick = () => {
   };
   hidden('confirm');
   hidden('final', false);
-  hidden('generate', false);
+  hidden('generate', review.plan.direct === true);
   write(
     'confirmed',
-    chosen.name + ' · ' + review.plan.version + ' · ' + review.v.arch + ' · ' + size(review.plan.size),
+    chosen.name + ' · ' + review.plan.version + ' · ' + review.v.arch + ' · ' + fileSize(review.plan),
   );
-  write('generate', 'Download ' + ext.toUpperCase() + ' ↓');
+  if (review.plan.direct) {
+    if (!safeApk(review.plan, chosen.id)) return clearReview();
+    const button = el('public-download');
+    button.href = review.plan.url;
+    button.hidden = false;
+    button.textContent = 'Download APK from ' + review.plan.source + ' ↓';
+    expiry = setTimeout(
+      () => {
+        clearReview();
+        message('variant-status', 'Confirmation expired. Refresh to check the release again.');
+      },
+      Math.max(0, review.plan.expires - Date.now()),
+    );
+  } else write('generate', 'Download ' + ext.toUpperCase() + ' ↓');
   el('final').scrollIntoView({ block: 'nearest' });
 };
 function busy(flag) {
@@ -609,7 +786,7 @@ async function waitForFile(job) {
 // Only this explicitly clicked button can start a transfer. No search or
 // selection handler submits a job, even when the user presses Enter.
 el('generate').onclick = async () => {
-  if (!confirmation || locked) return;
+  if (!confirmation || locked || review?.plan.direct) return;
   if (review.plan.expires <= Date.now()) {
     clearReview();
     message('variant-status', 'Preview expired. Check this variant again.', true);
@@ -658,7 +835,7 @@ try {
   options = hosted ? await (await fetch('./options.json?v=1.4')).json() : await api('/api/options');
   if (options.cloud) {
     hidden('admin-link', false);
-    const { cloudBar } = await import('./cloud-ui.js');
+    const { cloudBar } = await import('./cloud-ui.js?v=1.6');
     cloudBar(
       options.cloud,
       (session) => {
@@ -686,7 +863,19 @@ try {
     ),
   );
   setControls(preset(options.profiles[0]));
-  if (query.value.trim()) search(true);
+  const directId = new URLSearchParams(location.search).get('id');
+  if (options.cloud && directId && validPackage(directId) && directId.length <= 200) {
+    query.value = directId;
+    const seq = revision;
+    try {
+      const result = await api('/api/lookup', { query: directId });
+      if (seq === revision && result.app?.id === directId) selectApp(result.app);
+    } catch {
+      if (seq === revision && directId === 'com.garena.game.ffi')
+        selectApp({ name: 'Free Fire India', id: directId, developer: 'Garena International III' });
+      else if (seq === revision) search(true);
+    }
+  } else if (query.value.trim()) search(true);
 } catch {
   message('status', 'Could not load device settings. Refresh the page.', true);
 }

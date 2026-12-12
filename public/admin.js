@@ -32,7 +32,9 @@ async function status() {
     const data = state[role];
     put(
       role + '-state',
-      data.packages + ' apps · ' + (data.filesPresent ? 'files present' : 'setup required'),
+      data.packages
+        ? data.packages + ' apps · ' + (data.filesPresent ? 'files present' : 'setup required')
+        : 'Off',
     );
   }
   put('sessions', state.sessions);

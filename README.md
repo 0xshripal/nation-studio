@@ -6,9 +6,13 @@
 
 [Deploy to Render](https://render.com/deploy?repo=https://github.com/0xshripal/nation-studio) · [Cloud setup and access controls](CLOUD.md)
 
-The Render app serves its UI and API together. Use Google sign-in or a one-use Studio access code. Administrators can issue codes and reset member access at `/admin`. Public and team catalogs have separate server-side identities. Downloads stay disabled until the operator configures the corresponding authorized releases. Google sign-in verifies Studio membership only. Keep Google cookies and provider secrets private.
+The Render app serves its UI and API together. Use Google sign-in or a one-use Studio access code. Administrators can issue codes and reset member access at `/admin`. Public and team catalogs have separate server-side identities. Public APKs come directly from their sources where available. Private Play delivery requires a configured provider. Google sign-in verifies Studio membership only. Keep Google cookies and provider secrets private.
 
 The PC instructions below cover the separate desktop build. The v1.4.0 ZIP and GitHub Pages companion retain their existing desktop behavior.
+
+[Open Free Fire India](https://nation-studio.onrender.com/?id=com.garena.game.ffi#downloader) · [Explore VLC](https://nation-studio.onrender.com/?id=org.videolan.vlc#downloader)
+
+Choose your device settings, review the source and version, then confirm before pressing Download. The Garena release contains both ARM architectures in one file. F-Droid may list separate CPU builds for supported open-source packages. When no standalone APK is available, the app links to Google Play. A Play listing alone does not guarantee direct downloads.
 
 ## Repository layout
 

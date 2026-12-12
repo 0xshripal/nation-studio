@@ -27,10 +27,8 @@ export function cloudBar(initial, onChange, selected) {
       ? { admin: 'Admin', public: 'Public', team: 'Team' }[state.role] + ' session'
       : 'Nation Cloud';
     byId('cloud-note').textContent = active
-      ? state.catalog
-        ? 'Signed in until ' + new Date(state.expires).toLocaleTimeString() + '.'
-        : 'Search is available. Your download catalog is empty.'
-      : 'Search freely. Sign in to check your available variants.';
+      ? 'Signed in until ' + new Date(state.expires).toLocaleTimeString() + '.'
+      : 'Explore public releases or sign in for your Studio catalog.';
     byId('sign-in').hidden = active;
     byId('member').hidden = !active;
     byId('studio-admin').hidden = state.role !== 'admin';

@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
+import { makeReleaseLookup } from './releases.js';
 import { OAuth2Client } from 'google-auth-library';
 import { Problem, root, validPackage } from './config.js';
 
@@ -40,7 +41,10 @@ function source(env, kind) {
   return { packages, provider: { credentials: path.resolve(file), account } };
 }
 
-export function makeCloud(env = process.env, { verify = verifyGoogle, now = Date.now } = {}) {
+export function makeCloud(
+  env = process.env,
+  { verify = verifyGoogle, now = Date.now, releases = makeReleaseLookup() } = {},
+) {
   const origin =
     env.STUDIO_ORIGIN ||
     env.RENDER_EXTERNAL_URL ||
@@ -114,6 +118,24 @@ export function makeCloud(env = process.env, { verify = verifyGoogle, now = Date
     app.get('/signin/google', (_req, res) => {
       if (!clientId) throw new Problem(503, 'Google sign-in has not been configured.');
       res.set('Cache-Control', 'no-store').sendFile(path.join(root, 'cloud/google.html'));
+    });
+    // Decide availability per package. An empty private catalog must never
+    // suppress public APKs or route public users through a team account.
+    app.post('/api/releases', limit(45, 60_000), async (req, res) => {
+      const id = req.body?.id;
+      if (!validPackage(id)) throw new Problem(400, 'Invalid package ID.');
+      const member = res.locals.member;
+      const source = member && sources[member.role === 'public' ? 'public' : 'team'];
+      if (source?.packages.has(id)) {
+        try {
+          await readiness(source.provider);
+          return res.json({ play: true });
+        } catch {
+          // A missing provider must not break independent public releases.
+        }
+      }
+      const data = await releases(id, req.body?.refresh === true);
+      res.json({ play: false, ...data });
     });
     app.get('/api/session', (_req, res) => res.json(state(res.locals.member)));
     app.use('/api/auth', limit(25, 60_000));

@@ -53,9 +53,12 @@
         <h2>Search and downloads</h2>
         <p>
           Studio sends your search text or app ID to Google Play and caches results for reuse for five
-          minutes. App icons load from Google. For available downloads, the server sends the app ID and
-          selected device settings to the provider. File links expire after 15 minutes or when the
-          session ends, whichever comes first. The server periodically removes expired files.
+          minutes. App icons load from Google. For public releases, Studio checks the selected package ID
+          on F-Droid or requests file metadata from Garena. When you click a direct download, your
+          browser contacts that source and its network receives your request, including your IP address.
+          For available downloads, the server sends the app ID and selected device settings to the
+          provider. Private file links expire after 15 minutes or when the session ends, whichever comes
+          first. The server periodically removes expired files.
         </p>
         <p>
           Your browser may keep app IDs and version information for the tab and your preferred format

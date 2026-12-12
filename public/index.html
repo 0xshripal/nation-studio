@@ -8,8 +8,8 @@
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="./favicon.ico?v=1.4" sizes="any" />
     <link rel="stylesheet" href="./app.css?v=1.4" />
-    <link rel="stylesheet" href="./cloud.css" />
-    <script type="module" src="./app.js?v=1.5"></script>
+    <link rel="stylesheet" href="./cloud.css?v=1.6" />
+    <script type="module" src="./app.js?v=1.6"></script>
   </head>
   <body>
     <a class="skip" href="#downloader">Skip to downloader</a>
@@ -26,7 +26,7 @@
       <div class="wrap hero">
         <div class="hero-copy">
           <h1>Android APK<br /><em>downloader.</em></h1>
-          <p>Search Google Play, compare device variants and choose your download format.</p>
+          <p>Search Google Play, compare available builds and choose a download for your device.</p>
         </div>
         <div class="art" aria-hidden="true">
           <div class="art-grid"></div>
@@ -132,7 +132,11 @@
               </div>
               <button id="change" class="link" type="button">Change</button>
             </div>
-            <p id="cloud-gate" class="cloud-note" hidden></p>
+            <div id="release-source" hidden>
+              <strong id="source-name"></strong>
+              <a id="source-page" class="link" target="_blank" rel="noopener noreferrer" hidden></a>
+              <p id="cloud-gate" class="cloud-note" role="status"></p>
+            </div>
             <div id="variant-choice">
               <div class="step-top">
                 <div class="stage">
@@ -141,7 +145,9 @@
                 </div>
                 <button class="link" type="button" id="refresh">Refresh</button>
               </div>
-              <p class="help">The latest release offered for each profile. Select one to review it.</p>
+              <p id="variant-help" class="help">
+                The latest release offered for each profile. Select one to review it.
+              </p>
               <div id="variants" role="group" aria-label="Device variants"></div>
               <button class="link" id="custom" type="button">Customize device settings</button>
               <fieldset id="filters" hidden>
@@ -152,6 +158,9 @@
                   <label>Android version<select id="sdk"></select></label>
                   <label>Screen DPI<select id="dpi"></select></label>
                 </div>
+                <label id="release-row" hidden
+                  >Available APK versions<select id="public-version"></select
+                ></label>
                 <p class="help" id="density-note"></p>
                 <button id="recheck" class="secondary" type="button">Check this variant</button>
               </fieldset>
@@ -190,6 +199,9 @@
                 <div id="final" hidden>
                   <p id="confirmed"></p>
                   <button id="generate" type="button" class="primary"></button>
+                  <a id="public-download" class="primary" rel="noreferrer noopener" hidden
+                    >Download APK ↓</a
+                  >
                 </div>
                 <div id="transfer" hidden>
                   <progress id="progress" aria-label="Server transfer"></progress
@@ -261,7 +273,7 @@
               <li>Check the version, size and device settings.</li>
               <li>Confirm a format, then press Download.</li>
             </ol>
-            <p>Search and preview leave the app files on Google Play.</p>
+            <p>No download starts until you confirm a variant and press Download.</p>
           </section>
         </aside>
       </div>
@@ -270,10 +282,11 @@
         <details>
           <summary>Which releases are shown?</summary>
           <p>
-            Nation Studio checks the latest version that Play offers to this account for each device
-            configuration. Several devices may share a version. The New badge means a higher version code
-            than the previous check in this browser tab. A custom check lets you change Android, CPU or
-            DPI before downloading.
+            Nation Studio checks available sources for this package. Garena offers a single Free Fire
+            India APK with both ARM architectures. F-Droid builds can differ from Play releases in
+            features, version and signing key. Several devices may share a version. The New badge means a
+            higher version code than the previous check in this browser tab. A custom check lets you
+            change Android, CPU or DPI before downloading.
           </p>
         </details>
         <details>
@@ -287,9 +300,9 @@
         <details>
           <summary>When does the download start?</summary>
           <p>
-            Confirming locks in your choice. The Download button starts preparation on your server. Your
-            browser then saves the complete file. A temporary link remains available if the browser needs
-            another click.
+            Confirming locks in your choice. Public APKs download directly from Garena or F-Droid. For
+            private Play releases, Studio prepares a temporary file on your server. Your browser handles
+            the final download.
           </p>
         </details>
       </section>
